@@ -1,6 +1,6 @@
 # Evidence log
 
-Figures are produced by `python run.py`; see `reports/`. Labels follow the project handoff.
+Figures are produced by `python run.py` and `python replay.py`; see `reports/`. Labels follow the project handoff.
 
 ## Confirmed in the source data
 - 2,952 entries = 2,763 closed + 3 open + 186 with no recorded exit. Handoff counts of 5,739 deals and 17,374 orders are wrong: 5,717 and 17,373.
@@ -18,6 +18,9 @@ Figures are produced by `python run.py`; see `reports/`. Labels follow the proje
 - From Oct 13 the EA's `STR CLOSE` comment marks whole-grid closes almost exclusively. Individual closes mostly have no comment, or no recorded exit at all.
 - The report clock shifts against market data on about Nov 1, Nov 10 and Nov 13.
 
+- Each new grid is centred on the current price when it is placed (302 grids: median error $0.08). The midpoint fits slightly better than bid or ask, too narrowly to be sure which is used.
+- Buy stops trigger on ask and sell stops on bid.
+
 ## Hypothesis
 - Many positions without an exit were losing when they disappeared, which would flatter recorded results.
 - Whole-grid profit closes aim at some P/L target. The median is about $6.4 with a middle half of about $4.8 to $8.2; the rule is not fitted and a fixed $12 is not supported.
@@ -25,8 +28,8 @@ Figures are produced by `python run.py`; see `reports/`. Labels follow the proje
 
 ## Unknown
 - What happened to the 186 positions, and their P/L.
-- Individual exit rule, profit-close rule, loss-close rule, and how the centre price is chosen.
-- Broker time zone, margin rules, and why commission stops on Dec 17.
+- Individual exit rule, profit-close rule, loss-close rule.
+- Broker time zone, margin rules, why swap stops after Nov 18, and why commission stops on Dec 17.
 
 ## Risk figures to use
 - Balance drawdown 63.80% as reported, 45.5% once each burst of closes has settled. The low point is a mid-close artefact.
