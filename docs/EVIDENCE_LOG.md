@@ -1,6 +1,6 @@
 # Evidence log
 
-Figures are produced by `python run.py` and `python replay.py`; see `reports/`. Labels follow the project handoff.
+Figures are produced by `python run.py`, `python replay.py` and `python rules.py [--holdout]`; see `reports/`. Labels follow the project handoff.
 
 ## Confirmed in the source data
 - 2,952 entries = 2,763 closed + 3 open + 186 with no recorded exit. Handoff counts of 5,739 deals and 17,374 orders are wrong: 5,717 and 17,373.
@@ -20,18 +20,41 @@ Figures are produced by `python run.py` and `python replay.py`; see `reports/`. 
 
 - Each new grid is centred on the current price when it is placed (302 grids: median error $0.08). The midpoint fits slightly better than bid or ask, too narrowly to be sure which is used.
 - Buy stops trigger on ask and sell stops on bid.
+- **Profit close:** the whole grid closes when open P/L minus two entry commissions reaches a fixed cash amount: about $8.00 to Nov 24, $6.00 from Nov 25. Holdout: 90.6% of closes within 60 s, 75% within 3 s. Fixed $12, balance-percent and spacing-based targets do clearly worse. The date change means a setting was changed. After commission ended on Dec 17 the fit weakens (79% within 60 s) and recorded closes come slightly earlier, so the amount or its cost allowance may have changed again.
+- Some recorded losses were profit closes that filled badly, such as Dec 2 01:00: about +$13 on screen, -$351 filled at the market open.
+- From Oct 13 to Nov 19 there is no routine individual close. Individual exits start on Nov 20, carry no EA comment and show no consistent trailing distance.
 
 ## Hypothesis
 - Many positions without an exit were losing when they disappeared, which would flatter recorded results.
-- Whole-grid profit closes aim at some P/L target. The median is about $6.4 with a middle half of about $4.8 to $8.2; the rule is not fitted and a fixed $12 is not supported.
+- **Spike guard:** the grid also closes, at any P/L, when a 5-minute bar's true range reaches about 4 times its 50-bar average, then trading pauses. All 34 pauses that end on a 5-minute mark (to Dec 9) began in an unusually large bar. The exact level is uncertain, it fires wrongly in some cycles, and the holdout had too few cases to confirm it.
+- The later individual exits were made by hand or by another tool, not by the EA's own rule.
 - Broker stop-outs came from a temporary margin or leverage change.
 
 ## Unknown
 - What happened to the 186 positions, and their P/L.
-- Individual exit rule, profit-close rule, loss-close rule.
+- What ends a pause (0.3 to 5.4 hours, on a 5-minute mark). About 10,000 simple volatility rules were tried and none fits.
+- Whether any loss limit exists besides the spike guard. No cash or percent limit fits the large losses.
+- Who or what made the individual exits.
 - Broker time zone, margin rules, why swap stops after Nov 18, and why commission stops on Dec 17.
 
+## Lot-size experiment (candidate rules, simulated weeks; see reports/lot_sizes.md)
+- No lot size shows a dependable profit. Fixed 0.01 averages between about -$125 and +$55 a week depending on data, costs and spike guard.
+- The original lots win most weeks in most settings but have the largest losses: a drop of up to about $4,500 in one simulated week.
+- With fixed 0.01 the largest simulated one-week drop is about $730. Losses over several weeks can add up to more.
+- Doubling both lots and target exactly doubles every result, so it adds risk and no edge.
+- Whether the spike guard helps is unresolved: its pause length is a placeholder.
+- Runs overlap and tick data covers only three short windows, so treat differences between fixed lots as noise.
+
+## Loss limits (our own addition, not original behaviour; see reports/loss_limits.md)
+- With the spike guard on, a $100 grid limit and $150 daily limit cut the largest simulated one-week drop at 0.01 lots to about $254. Without limits or guard it was about $610.
+- These values were picked after seeing the results, and average weekly profit stays around zero (-$29 to +$22). They limit damage and are not evidence of an edge.
+
+## Scope
+The analysed account belongs to a third party. Its owner's manual actions and settings changes cannot be checked, so those
+items stay UNKNOWN. The project's aim is a separate bot with similar behaviour, not a verified copy.
+
 ## Risk figures to use
+- With the original lots, the candidate run unattended reaches zero equity on Dec 18, while the account gained $880 in that window. Small differences in grid position decide between a normal fortnight and ruin.
 - Balance drawdown 63.80% as reported, 45.5% once each burst of closes has settled. The low point is a mid-close artefact.
 - Estimated equity drawdown about 73% (M1 closes, recorded positions only) on Nov 18.
 

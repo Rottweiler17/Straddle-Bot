@@ -1,0 +1,38 @@
+# StraddleGridDemo: setup
+
+A research grid for XAUUSD. **It runs on demo accounts only** and refuses to start on a real or contest account.
+Simulations showed no dependable profit. Its purpose is to collect evidence.
+
+## Install
+1. In MT5, log in to a **demo, hedging, USD** account that nothing else trades on.
+2. File > Open Data Folder, then copy `StraddleGridDemo.mq5` into `MQL5/Experts`.
+3. Open it in MetaEditor and press F7. Expect 0 errors.
+4. First try it in the Strategy Tester: XAUUSD, any timeframe, "Every tick based on real ticks", USD.
+5. Then drag it onto one XAUUSD chart, allow algo trading, and switch on the Algo Trading button.
+
+## What it does
+| Rule | Default | Source |
+|---|---|---|
+| 10 buy stops above and 10 sell stops below the price, 0.125% apart | 0.01 lots each | Spacing from the record; lots are our choice |
+| Close all at open profit after round-trip commission | $6 | From the record |
+| Close all at open loss after costs | $100 | Our choice |
+| Stop until the next server day at equity loss | $150 | Our choice |
+| Close all when a 5-minute bar reaches 4 x its 50-bar average range | on | Likely in the original, unconfirmed |
+| New grid after a profit close | 33 s | From the record |
+| Pause after a spike or maximum loss | about 2.5 hours | Placeholder; the original's rule is unknown |
+
+Lots above 0.03 are refused, because larger sizes were not tested.
+
+## Know before you run it
+- **The loss limits only work while MT5 is running and connected.** Orders and positions sit at the broker without their own
+  stop-loss. If the PC sleeps or goes offline, stops can still fill and nothing closes them.
+- **Removing the bot does not close its trades.** Close the positions and delete the pending orders yourself.
+- Limits are not guarantees: a gap or fast market can close well past $100 or $150.
+- The daily limit uses the whole account's equity, so other trades, deposits and withdrawals affect it.
+- After a restart it carries on with its open grid. An unfinished grid is removed.
+- Each closed grid is added to `MQL5/Files/StraddleGridDemo_grids.csv` for comparison with the simulator.
+
+## How it was checked
+`tests/test_mt5.py` runs this exact source against a simulated broker on real ticks (Dec 14 - 18) and compares it with the Python bot:
+all 34 grids closed on the same tick, for the same reason and within 3 cents. It also covers non-demo accounts, restarts,
+a rejected order and failed closes. It has **not** yet run inside MetaTrader or against a real broker server.

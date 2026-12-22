@@ -9,3 +9,5 @@ STRADDLE_EA_REVERSE_ENGINEERING_HANDOFF.md
 __pycache__/
 *.pyc
 .venv/
+# Compiled MT5 bot: rebuild from the .mq5
+*.ex5

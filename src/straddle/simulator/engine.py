@@ -61,6 +61,7 @@ class Engine:
         self.min_equity = (float(balance), None)
         self.max_positions, self.max_gross, self.max_net = 0, 0.0, 0.0
         self.ruined_at = None
+        self.halted = False                      # a strategy sets this to end the run
 
     # -- strategy actions -------------------------------------------------------------
     def quote(self):
@@ -211,6 +212,8 @@ class Engine:
                 else:
                     strategy.on_condition(self)
                 self._measure(j, j + 1)                   # equity right after the event
+                if self.halted:
+                    return self
                 continue
             lo, self.now = max(lo, hi), stop
             self.i = min(max(hi, 0), len(self.T) - 1)     # next available quote
@@ -219,5 +222,5 @@ class Engine:
                 day += DAY
             if wake is not None and stop == wake:
                 strategy.on_time(self)
-            if stop >= end:
+            if stop >= end or self.halted:
                 return self

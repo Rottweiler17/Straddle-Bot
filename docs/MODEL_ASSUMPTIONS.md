@@ -20,3 +20,4 @@ The engine flags the moment equity reaches zero (`ruined_at`) but does not stop 
 
 Recorded times have one-second resolution. The replay places orders at the end of their second and closes in the middle.
 M1 bars are replayed along both possible paths (open-high-low-close and open-low-high-close).
+In the lot-size experiment, minute-bar paths are walked in small steps so that stops are not charged for jumps that never happened.
