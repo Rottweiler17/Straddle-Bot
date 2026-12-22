@@ -1,0 +1,11 @@
+# Raw and derived data: large and/or private. Never commit.
+*.xlsx
+*.csv
+*.csv.gz
+*.npy
+data/
+# Contains the account number
+STRADDLE_EA_REVERSE_ENGINEERING_HANDOFF.md
+__pycache__/
+*.pyc
+.venv/
