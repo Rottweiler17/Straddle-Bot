@@ -1,5 +1,5 @@
 // Runs the real StraddleGridDemo.mq5 source against a small simulated MT5 broker.
-// usage: harness ticks.bin bars.bin scenario
+// usage: harness ticks.bin bars.bin scenario currency
 // The broker fills stops at the triggering quote and charges $9 per lot at entry. bot.inc is made by test_mt5.py.
 #define _CRT_SECURE_NO_WARNINGS
 #include <cmath>
@@ -53,7 +53,10 @@ long long AccountInfoInteger(int k) {
   if (k == ACCOUNT_TRADE_MODE) return MODE;
   if (k == ACCOUNT_MARGIN_MODE) return ACCOUNT_MARGIN_MODE_RETAIL_HEDGING;
   return k == ACCOUNT_LIMIT_ORDERS ? 200 : 1; }
-string AccountInfoString(int) { return "USD"; }
+string CURRENCY = "USD"; double LOT_VALUE = 100;
+string AccountInfoString(int) { return CURRENCY; }
+void StringToUpper(string &s) { for (auto &c : s) c = (char)toupper(c); }
+bool OrderCalcProfit(int, const string &, double lots, double a, double b, double &v) { v = (b - a) * lots * LOT_VALUE; return true; }
 double AccountInfoDouble(int k) { return k == ACCOUNT_BALANCE ? BAL : equity(); }
 double SymbolInfoDouble(const string &, int k) { return k == SYMBOL_TRADE_CONTRACT_SIZE ? 100.0 : .01; }
 bool SymbolInfoTick(const string &, MqlTick &q) { q = {TK[I].t / 1000, TK[I].bid, TK[I].ask}; return true; }
@@ -135,6 +138,8 @@ void restart() {                                              // what a terminal
 
 int main(int, char **a) {
   TK = read<Tick>(a[1]); BR = read<Bar>(a[2]); string sc = a[3];
+  if (string(a[4]) != "") CURRENCY = a[4];
+  if (sc == "full_size_lot") LOT_VALUE = 10000;
   if (sc == "real") MODE = ACCOUNT_TRADE_MODE_REAL;
   if (sc == "contest") MODE = ACCOUNT_TRADE_MODE_CONTEST;
   if (sc == "reject") { REJECT_FROM = 7; REJECT_N = 1; }

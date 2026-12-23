@@ -36,3 +36,14 @@ Lots above 0.03 are refused, because larger sizes were not tested.
 `tests/test_mt5.py` runs this exact source against a simulated broker on real ticks (Dec 14 - 18) and compares it with the Python bot:
 all 34 grids closed on the same tick, for the same reason and within 3 cents. It also covers non-demo accounts, restarts,
 a rejected order and failed closes. It has **not** yet run inside MetaTrader or against a real broker server.
+
+# StraddleGridCent: the cent-account version
+
+Same trading code as StraddleGridDemo, for accounts kept in US cents (USC). Also **demo accounts only**.
+It has its own file name, magic number, saved state and results file (`StraddleGridCent_grids.csv`), so it does not touch the first bot.
+
+- Target and limits are in cents: 6, 100 and 150 cents, or $0.06, $1.00 and $1.50.
+- One lot must earn 100 cents per $1 gold move. Brokers define cent lots differently, so the bot measures this and refuses
+  to start if it is wrong. With a full-size contract, 0.01 lots would risk 100 times more.
+- Some brokers offer no demo cent account. Ask before planning around one.
+- A cent account makes losses small in money. It does not improve the odds; see `reports/cent_account.md`.

@@ -49,6 +49,13 @@ Figures are produced by `python run.py`, `python replay.py` and `python rules.py
 - With the spike guard on, a $100 grid limit and $150 daily limit cut the largest simulated one-week drop at 0.01 lots to about $254. Without limits or guard it was about $610.
 - These values were picked after seeing the results, and average weekly profit stays around zero (-$29 to +$22). They limit damage and are not evidence of an edge.
 
+- **Correction:** the $254 figure is not a safe worst case. The same rules with no commission instead of $9 per lot had a largest one-week drop of about $430. Small cost changes reorder the trades, so treat every worst-week figure as a sample.
+
+## Cent account (simulation; see reports/cent_account.md)
+- A correctly sized cent account makes every amount 100 times smaller and leaves the strategy's odds unchanged.
+- Drawdown as a share of the deposit falls only if the deposit is large next to the lot size, as on any account.
+- Results did not get steadily worse with wider spreads. That is not believable as an effect, so it shows how noisy these runs are.
+
 ## Scope
 The analysed account belongs to a third party. Its owner's manual actions and settings changes cannot be checked, so those
 items stay UNKNOWN. The project's aim is a separate bot with similar behaviour, not a verified copy.

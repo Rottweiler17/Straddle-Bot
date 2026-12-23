@@ -8,6 +8,7 @@ Research only: no live trading, and the original EA has not been reverse-enginee
     python rules.py        # candidate close rules, fit period (add --holdout for Dec 10-22)
     python lots.py         # lot-size comparison (about 5 minutes)
     python limits.py       # loss-limit comparison for the bot (about 3 minutes)
+    python cents.py        # cent-account simulation (about 1 minute)
     python run_tests.py    # all tests, in parallel
 
 Needs Python 3.9 and `requirements.txt`. Raw files stay in this folder, are only read, and are ignored by git
@@ -33,4 +34,4 @@ Reports: [data quality](reports/data_quality.md), [event reconstruction](reports
 close rules on the [fit](reports/close_rules_fit.md) and [holdout](reports/close_rules_holdout.md) periods,
 [lot sizes](reports/lot_sizes.md), [loss limits](reports/loss_limits.md).
 
-The demo-only MT5 bot is in [mt5](mt5/README.md).
+The demo-only MT5 bots (standard and cent) are in [mt5](mt5/README.md).

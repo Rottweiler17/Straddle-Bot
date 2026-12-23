@@ -75,11 +75,13 @@ class SettingsTest(unittest.TestCase):
 
 @unittest.skipUnless(VCVARS, "Visual C++ is not installed")
 class HarnessTest(unittest.TestCase):
+    source, currency = SOURCE, "USD"
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         d = cls.dir = Path(cls.tmp.name)
-        (d / "bot.inc").write_text(to_cpp(SOURCE))
+        (d / "bot.inc").write_text(to_cpp(cls.source))
         (d / "b.bat").write_text(f'@call "{VCVARS[0]}" >nul\n@cl /nologo /O2 /EHsc /std:c++17 /I"{d}" "{HERE / "mt5_harness" / "harness.cpp"}" /Fe:h.exe\n')
         r = subprocess.run(["cmd", "/c", str(d / "b.bat")], cwd=d, capture_output=True, text=True)
         if not (d / "h.exe").exists():
@@ -108,8 +110,8 @@ class HarnessTest(unittest.TestCase):
             r[f"c{k}"] = np.asarray(c)
         r.tofile(path)
 
-    def play(self, scenario, ticks="s.bin"):
-        r = subprocess.run([str(self.dir / "h.exe"), str(self.dir / ticks), str(self.dir / "b.bin"), scenario], capture_output=True, text=True)
+    def play(self, scenario, ticks="s.bin", currency=None):
+        r = subprocess.run([str(self.dir / "h.exe"), str(self.dir / ticks), str(self.dir / "b.bin"), scenario, currency or self.currency], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         lines = r.stdout.splitlines()
         return [l for l in lines if l.startswith("GRID")], lines
