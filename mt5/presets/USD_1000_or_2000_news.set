@@ -1,0 +1,17 @@
+; StraddleGridUsdNews on a USD demo of $1,000 or $2,000. 0.01 is the smallest lot, so the risk is high
+InpLots=0.01
+InpLevels=5
+InpSpacingPct=0.3
+InpRestartSec=33
+InpTarget=40.0
+InpMaxLoss=200.0
+InpDailyLoss=300.0
+InpSpikeGuard=true
+InpSpikeMultiple=4.0
+InpSpikePeriod=50
+InpPauseBars=31
+InpNewsFilter=true
+InpNewsBefore=20
+InpNewsAfter=20
+InpNewsCloseAll=false
+InpMagic=26122401

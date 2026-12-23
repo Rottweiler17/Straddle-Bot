@@ -26,7 +26,7 @@ input group  "News filter (MT5 calendar, high-impact USD news)"
 input bool   InpNewsFilter    = true;     // Stop around red news
 input int    InpNewsBefore    = 20;       // Minutes before the news
 input int    InpNewsAfter     = 20;       // Minutes after the news
-input bool   InpNewsCloseAll  = true;     // true: close open trades too; false: only start no new grid
+input bool   InpNewsCloseAll  = false;     // true: close open trades too; false: only start no new grid
 input group  "Other"
 input long   InpMagic         = 26122301; // Magic number (unique to this bot)
 input bool   InpUsdAsCents    = false;    // Rehearsal: USD demo account, count each dollar as one cent

@@ -56,13 +56,14 @@ In the bot's Inputs tab press Load and pick a file from `mt5/presets`.
 |---|---|---|
 | `Cent_1000.set` | StraddleGridCent | demo cent account (USC) with $1,000 = 100,000 cents |
 | `Demo100k_as_Cent1000.set` | StraddleGridCent | $100,000 USD demo standing in for it; each demo dollar is one cent |
+| `USD_1000_or_2000_news.set` | StraddleGridUsdNews | the same, with the news filter |
 | `USD_1000_or_2000.set` | StraddleGridDemo | $1,000 or $2,000 USD demo. High risk: 0.01 is the smallest lot |
 
 They use a wider grid than the defaults (0.30%, 5 levels). It is **not proven profitable**; see `reports/settings_and_sizes.md`.
 `tests/test_mt5_presets.py` runs each file through the real bot source. Run one bot per account: the daily limit uses the whole account.
 The cent bot now accepts up to 0.20 lots, the size in its presets.
 
-# News filter (StraddleGridCent only)
+# News filter (StraddleGridCent and StraddleGridUsdNews)
 
 Around high-impact USD news the bot stops from 20 minutes before to 20 minutes after. It reads MT5's own calendar; no setup is needed.
 
@@ -70,10 +71,13 @@ Around high-impact USD news the bot stops from 20 minutes before to 20 minutes a
 |---|---|---|
 | `InpNewsFilter` | true | Filter on or off |
 | `InpNewsBefore` / `InpNewsAfter` | 20 / 20 | Minutes |
-| `InpNewsCloseAll` | true (**false in both cent presets**) | true: also close open trades when the window starts. false: a grid with open trades carries on; only new grids wait |
+| `InpNewsCloseAll` | true (**false in every preset and in StraddleGridUsdNews**) | true: also close open trades when the window starts. false: a grid with open trades carries on; only new grids wait |
 
 - MT5's "high" rating is not Forex Factory's red folder. Most big releases match, some differ. The chart shows the next one, and the
   Experts log lists the week in server time: compare it with Forex Factory once.
 - If the calendar cannot be read, no new grid opens. An open grid keeps its normal exits.
 - The calendar does not exist in the Strategy Tester, so the filter is off there.
 - In simulation closing everything made results worse, and only blocking new grids made little difference: `reports/news_filter.md`.
+
+`StraddleGridUsdNews` is StraddleGridDemo plus this filter, with its own magic number, saved state and results file
+(`StraddleGridUsdNews_grids.csv`). It does not take over an open StraddleGridDemo grid: let that one close first.
