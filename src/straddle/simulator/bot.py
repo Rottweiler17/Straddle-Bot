@@ -23,17 +23,26 @@ class BotRules:
 
 
 class Bot(GridEA):
-    def __init__(self, rules, ratio):
+    def __init__(self, rules, ratio, news=(), news_close=True):
         super().__init__(rules.grid, ratio)
+        self.news = news                                      # (start, end) spans in ms with no new grids
+        self.news_close = news_close                          # False: a grid that already holds trades may finish
         self.b, self.day, self.day_equity = rules, None, None
 
     def _new_day(self, t, equity):
         if t // DAY != self.day:
             self.day, self.day_equity = t // DAY, equity
 
+    def _news_end(self, t):
+        return next((b for a, b in self.news if a <= t < b), 0)
+
     def on_time(self, e):
         self._new_day(e.now, e.equity())
-        super().on_time(e)
+        end = self._news_end(e.now)
+        if end:
+            self.wake = end
+        else:
+            super().on_time(e)
 
     def _losses(self, e, bid, ask):
         c, kb, ka = e._linear()
@@ -51,12 +60,21 @@ class Bot(GridEA):
         if e.positions:
             grid, day = self._losses(e, bid, ask)
             hit = hit | grid | day
+        for a, b in self.news if self.news_close or not e.positions else ():
+            if a <= t[-1] and t[0] < b:
+                hit = hit | ((t >= a) & (t < b))
         return hit
 
     def on_condition(self, e):
         grid, day = self._losses(e, *e.quote()) if e.positions else (False, False)
         super().on_condition(e)
-        if self.reason == "TARGET" or not (grid or day):
+        if self.reason == "TARGET":
+            return
+        if not (grid or day):
+            m, end = self.r.spike_multiple, self._news_end(e.now)
+            if end and not (m > 0 and self.ratio[e.i] >= m):
+                self.reason = self.cycles[-1]["reason"] = "NEWS"
+                self.wake = end
             return
         self.reason = self.cycles[-1]["reason"] = "DAY LIMIT" if day else "MAX LOSS"
         self.wake = (e.now // DAY + 1) * DAY if day else (e.now // BAR + self.g.pause_bars) * BAR

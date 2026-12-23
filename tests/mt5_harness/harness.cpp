@@ -1,5 +1,5 @@
 // Runs the real StraddleGridDemo.mq5 source against a small simulated MT5 broker.
-// usage: harness ticks.bin bars.bin scenario currency
+// usage: harness ticks.bin bars.bin scenario currency [red news times in seconds, comma separated]
 // The broker fills stops at the triggering quote and charges $9 per lot at entry. bot.inc is made by test_mt5.py.
 #define _CRT_SECURE_NO_WARNINGS
 #include <cmath>
@@ -96,6 +96,19 @@ void ExpertRemove() { REMOVED = 1; } void EventSetTimer(int) {} void EventKillTi
 int FileOpen(const string &, int, char) { return INVALID_HANDLE; } int FileSize(int) { return 0; } void FileClose(int) {}
 void FileSeek(int, int, int) {} template <class... A> void FileWrite(int, A...) {}
 
+// ---- calendar: the given red events, plus a minor and an all-day event every hour that must be ignored
+enum { CALENDAR_IMPORTANCE_LOW, CALENDAR_IMPORTANCE_HIGH, CALENDAR_TIMEMODE_DATETIME, CALENDAR_TIMEMODE_DATE };
+struct MqlCalendarValue { ulong event_id; datetime time; };
+struct MqlCalendarEvent { int importance, time_mode; };
+std::vector<datetime> RED; bool CALENDAR_DOWN = false;
+bool CalendarValueHistory(Arr<MqlCalendarValue> &r, datetime a, datetime b, const void *, const string &) {
+  r.v.clear(); if (CALENDAR_DOWN) return false;
+  for (datetime t = a / 3600 * 3600; t <= b; t += 3600) { r.v.push_back({2, t}); r.v.push_back({3, t}); }
+  for (auto t : RED) if (t >= a && t <= b) r.v.push_back({1, t});
+  return true; }
+bool CalendarEventById(ulong id, MqlCalendarEvent &e) {
+  e = {id == 2 ? CALENDAR_IMPORTANCE_LOW : CALENDAR_IMPORTANCE_HIGH, id == 3 ? CALENDAR_TIMEMODE_DATE : CALENDAR_TIMEMODE_DATETIME}; return true; }
+
 struct CTrade {
   uint code = 0;
   void SetExpertMagicNumber(long long) {} void SetDeviationInPoints(int) {} void SetTypeFillingBySymbol(const string &) {} void LogLevel(int) {}
@@ -113,7 +126,7 @@ struct CTrade {
     return false; }
   bool OrderDelete(ulong id) { for (size_t i = 0; i < O.size(); i++) if (O[i].id == id) { O.erase(O.begin() + i); return true; } return false; }
 };
-void ContinueClose(); void Journal(const datetime, const double);
+void ContinueClose(); void Journal(const datetime, const double); void Save();
 #include "bot.inc"
 long long PositionGetInteger(int k) { return k == POSITION_MAGIC ? InpMagic : (long long)P[SELP].id; }
 long long OrderGetInteger(int) { return InpMagic; }
@@ -136,9 +149,11 @@ void restart() {                                              // what a terminal
   OnDeinit(0); g_state = WAITING; g_reason = NONE; g_wake = 0; g_day = 0; g_day_equity = g_start_bal = 0; g_failures = 0; g_retry_at = 0;
   ArrayResize(g_com_id, 0); ArrayResize(g_com_value, 0); if (OnInit() != INIT_SUCCEEDED) exit(4); }
 
-int main(int, char **a) {
+int main(int n, char **a) {
   TK = read<Tick>(a[1]); BR = read<Bar>(a[2]); string sc = a[3];
   if (string(a[4]) != "") CURRENCY = a[4];
+  if (sc == "calendar_down") CALENDAR_DOWN = true;
+  if (n > 5) { std::stringstream s(a[5]); string x; while (std::getline(s, x, ',')) RED.push_back(atoll(x.c_str())); }
   if (sc == "full_size_lot") LOT_VALUE = 10000;
   if (sc == "real") MODE = ACCOUNT_TRADE_MODE_REAL;
   if (sc == "contest") MODE = ACCOUNT_TRADE_MODE_CONTEST;

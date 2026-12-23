@@ -26,7 +26,7 @@ def to_cpp(s):
     """Only syntax that C++ lacks is changed; no logic is touched."""
     s = re.sub(r"^#(property|include).*$|^input group.*$", "", s, flags=re.M)
     s = re.sub(r"^input ", "static ", s, flags=re.M)
-    s = re.sub(r"\b(ulong|double|MqlRates)(\s+)(\w+)\[\];", r"Arr<\1>\2\3;", s)
+    s = re.sub(r"\b(ulong|double|datetime|MqlRates|MqlCalendarValue)(\s+)(\w+)\[\];", r"Arr<\1>\2\3;", s)
     s = s.replace("SEEK_END", "SEEK_END_")
     for e in ("BotState", "ExitReason"):
         names = re.search(r"enum %s\s*\{(.*?)\}" % e, s).group(1).replace(" ", "").split(",")
@@ -74,7 +74,8 @@ class SettingsTest(unittest.TestCase):
 
 
 @unittest.skipUnless(VCVARS, "Visual C++ is not installed")
-class HarnessTest(unittest.TestCase):
+class Harness(unittest.TestCase):
+    """Builds the bot against the simulated broker; the tests are in the subclasses."""
     source, currency = SOURCE, "USD"
     rules, min_grids, orders, cents = DEMO, 20, 20, .03
 
@@ -111,24 +112,26 @@ class HarnessTest(unittest.TestCase):
             r[f"c{k}"] = np.asarray(c)
         r.tofile(path)
 
-    def play(self, scenario, ticks="s.bin", currency=None):
+    def play(self, scenario, ticks="s.bin", currency=None, news=""):
         """Each replay is deterministic, so identical ones within a class run once."""
-        key = scenario, ticks, currency or self.currency
+        key = scenario, ticks, currency or self.currency, news
         if key not in self.played:
             self.played[key] = self._play(*key)
         return self.played[key]
 
-    def _play(self, scenario, ticks, currency):
-        r = subprocess.run([str(self.dir / "h.exe"), str(self.dir / ticks), str(self.dir / "b.bin"), scenario, currency], capture_output=True, text=True)
+    def _play(self, scenario, ticks, currency, news):
+        r = subprocess.run([str(self.dir / "h.exe"), str(self.dir / ticks), str(self.dir / "b.bin"), scenario, currency] + [news] * bool(news), capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         lines = r.stdout.splitlines()
         return [l for l in lines if l.startswith("GRID")], lines
 
-    def test_same_grids_as_python(self):
-        got, lines = self.play("plain", "t.bin")
+    def compare(self, news=(), close=True):
+        """news: event times; the window is 20 minutes on each side."""
+        at = [ms(pd.Timestamp(x)) for x in news]
+        got, lines = self.play("plain", "t.bin", news=",".join(str(t // 1000) for t in at))
         x = Execution(stop_fill=flat("market"), commission_per_lot=flat(9.0), swap_long=flat(0.0), swap_short=flat(0.0))
         e = Engine(*self.X, 100000, x)
-        s = SecondBot(self.rules, spike_ratio(self.X[0], self.X[1], self.m1, 50))
+        s = SecondBot(self.rules, spike_ratio(self.X[0], self.X[1], self.m1, 50), [(t - 1_200_000, t + 1_200_000) for t in at], close)
         e.run(s, self.lo, self.hi)
         want = [c for c in s.cycles if c["positions"]]
         got = [l.split() for l in got]
@@ -139,6 +142,13 @@ class HarnessTest(unittest.TestCase):
         print(len(want), "grids identical;", pd.Series([c["reason"] for c in want]).value_counts().to_dict())
         self.assertIn("leftovers=0", lines[-1])
         self.assertIn(f"max_orders={self.orders}", lines[-1])
+        return want
+
+
+@unittest.skipUnless(VCVARS, "Visual C++ is not installed")
+class HarnessTest(Harness):
+    def test_same_grids_as_python(self):
+        self.compare()
 
     def test_refuses_accounts_that_are_not_demo(self):
         for s in ("real", "contest"):

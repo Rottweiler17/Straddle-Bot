@@ -74,3 +74,8 @@ come from the same terminal and server, so this does not explain it.
 - CONFIRMED (simulation): over Oct 9 - Dec 22 minute bars the default grid lost on average, with a drop of up to $1,055 per 0.01 lots. The earlier $254 and $430 figures covered single weeks only.
 - HYPOTHESIS: 0.30% spacing, 5 levels, $40 target and $200 maximum loss does better. It won in both halves of the minute-bar data, but averaged -$33 to -$59 a week on real ticks. 72 settings were tried, so luck is a real explanation.
 - Details: `reports/settings_and_sizes.md`; rerun with `python sizes.py`.
+
+## News filter (our own bot, not the original EA)
+- CONFIRMED (simulation): closing everything 20 minutes before confirmed US releases lowered the result in all three data sets, by about $100 a week per 0.01 lots on real ticks. Only blocking new grids changed little.
+- UNKNOWN: the effect of ISM surveys and speeches (dates not confirmed), and of periods other than Oct 9 - Dec 22.
+- Release times were matched to the price data by the jump at each release. Details: `reports/news_filter.md`.

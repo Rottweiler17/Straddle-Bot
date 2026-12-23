@@ -10,14 +10,16 @@ MARK = "//--- saved state"
 
 
 class SameLogicTest(unittest.TestCase):
-    def test_trading_code_is_identical_to_the_demo_bot(self):
+    def test_trading_code_is_identical_to_the_demo_bot_apart_from_news_lines(self):
         d = base.SOURCE.replace("StraddleGridDemo", "StraddleGridCent").replace('"SGD', '"SGC')
-        self.assertEqual(d[d.index(MARK):], CENT[CENT.index(MARK):])
+        cent = "".join(l for l in CENT[CENT.index(MARK):].splitlines(True) if not l.rstrip().endswith("// news"))
+        self.assertEqual(d[d.index(MARK):], cent)
 
     def test_same_settings_but_its_own_magic_number(self):
         a, b = (dict(re.findall(r"^input\s+\w+\s+(\w+)\s*=\s*([^;]+);", s, flags=re.M)) for s in (base.SOURCE, CENT))
         self.assertNotEqual(a.pop("InpMagic"), b.pop("InpMagic"))
-        self.assertEqual(b.pop("InpUsdAsCents"), "false")
+        extra = {k: b.pop(k) for k in ("InpUsdAsCents", "InpNewsFilter", "InpNewsBefore", "InpNewsAfter", "InpNewsCloseAll")}
+        self.assertEqual(list(extra.values()), ["false", "true", "20", "20", "true"])
         self.assertEqual(a, b)
 
 

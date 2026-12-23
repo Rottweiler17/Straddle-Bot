@@ -2,7 +2,7 @@
 //| StraddleGridCent - XAUUSD grid for CENT accounts, DEMO ONLY       |
 //| Simulator twin: src/straddle/simulator/bot.py                     |
 //+------------------------------------------------------------------+
-#property version     "1.10"
+#property version     "1.20"
 #property description "Research grid for XAUUSD on CENT accounts. Runs on DEMO accounts only."
 #property description "Simulations showed no dependable profit. Use it to collect evidence, not to earn."
 
@@ -22,6 +22,11 @@ input bool   InpSpikeGuard    = true;     // Close all on an extreme 5-minute ba
 input double InpSpikeMultiple = 4.0;      // Bar range, times average range
 input int    InpSpikePeriod   = 50;       // Bars in the average
 input int    InpPauseBars     = 31;       // Pause after a spike or max loss, 5-minute bars
+input group  "News filter (MT5 calendar, high-impact USD news)"
+input bool   InpNewsFilter    = true;     // Stop around red news
+input int    InpNewsBefore    = 20;       // Minutes before the news
+input int    InpNewsAfter     = 20;       // Minutes after the news
+input bool   InpNewsCloseAll  = true;     // true: close open trades too; false: only start no new grid
 input group  "Other"
 input long   InpMagic         = 26122301; // Magic number (unique to this bot)
 input bool   InpUsdAsCents    = false;    // Rehearsal: USD demo account, count each dollar as one cent
@@ -31,7 +36,7 @@ input bool   InpUsdAsCents    = false;    // Rehearsal: USD demo account, count 
 #define DAY_SEC  86400
 
 enum BotState   { WAITING, BUILDING, TRADING, CLOSING };
-enum ExitReason { NONE, TARGET, SPIKE, MAX_LOSS, DAY_LIMIT, ROLLBACK };
+enum ExitReason { NONE, TARGET, SPIKE, MAX_LOSS, DAY_LIMIT, ROLLBACK, NEWS };
 
 struct Book
   {
@@ -52,6 +57,9 @@ int        g_failures   = 0;
 ulong      g_retry_at   = 0;
 ulong      g_com_id[];
 double     g_com_value[];
+datetime   g_news[];                      // times of high-impact USD news, server clock
+bool       g_news_ok    = false;          // the calendar has been read
+ulong      g_news_next  = 0;
 
 //--- safety -----------------------------------------------------------
 bool IsDemo()
@@ -87,10 +95,104 @@ string SetupProblem()
       return "the target and both loss limits must be above zero";
    if(InpSpikeGuard && (InpSpikeMultiple <= 1 || InpSpikePeriod < 5))
       return "a spike-guard setting is out of range";
+   if(InpNewsFilter && (InpNewsBefore < 0 || InpNewsAfter < 0 || InpNewsBefore > 240 || InpNewsAfter > 240))
+      return "the news minutes must be between 0 and 240";
    long limit = AccountInfoInteger(ACCOUNT_LIMIT_ORDERS);
    if(limit > 0 && limit < 2 * InpLevels)
       return "the broker allows too few pending orders";
    return "";
+  }
+
+//--- news filter ----------------------------------------------------------
+// The calendar uses the trade server's clock. It does not exist in the Strategy Tester, so the filter is off there.
+bool NewsOn() { return InpNewsFilter && MQLInfoInteger(MQL_TESTER) == 0; }
+
+void RefreshNews(const datetime now)
+  {
+   if(!NewsOn() || GetTickCount64() < g_news_next)
+      return;
+   g_news_next = GetTickCount64() + 60000;
+   MqlCalendarValue v[];
+   CalendarValueHistory(v, now - DAY_SEC, now + 7 * DAY_SEC, NULL, "USD");
+   int total = ArraySize(v), n = 0;
+   if(total == 0)                                            // a normal week always has some USD entries: treat as a failed read
+     {
+      if(g_news_ok || ArraySize(g_news) == 0)
+         Print("News calendar could not be read. No new grid until it works");
+      g_news_ok = false;
+      return;
+     }
+   datetime found[];
+   ArrayResize(found, total);
+   for(int i = 0; i < total; i++)
+     {
+      MqlCalendarEvent e;
+      if(!CalendarEventById(v[i].event_id, e))
+        {
+         g_news_ok = false;                                  // one entry could not be checked: read again in a minute
+         return;
+        }
+      if(e.importance == CALENDAR_IMPORTANCE_HIGH && e.time_mode == CALENDAR_TIMEMODE_DATETIME)
+         found[n++] = v[i].time;
+     }
+   ArrayResize(g_news, n);
+   for(int i = 0; i < n; i++)
+      g_news[i] = found[i];
+   if(!g_news_ok)
+      for(int i = 0; i < n; i++)
+         if(g_news[i] > now)
+            Print("Red news this week (server time): ", TimeToString(g_news[i], TIME_DATE | TIME_SECONDS));
+   g_news_ok = true;
+  }
+
+// End of the news window that contains this moment, joined with any window that overlaps it; 0 if none.
+datetime NewsEnd(const datetime now)
+  {
+   if(!NewsOn())
+      return 0;
+   datetime end = 0;
+   bool grown = true;
+   while(grown)
+     {
+      grown = false;
+      for(int i = 0; i < ArraySize(g_news); i++)
+        {
+         datetime a = g_news[i] - 60 * InpNewsBefore, b = g_news[i] + 60 * InpNewsAfter;
+         if(end == 0 ? (now >= a && now < b) : (a <= end && b > end))
+           {
+            end = b;
+            grown = true;
+           }
+        }
+     }
+   return end;
+  }
+
+bool NewsBlocks(const datetime now)
+  {
+   if(!NewsOn())
+      return false;
+   if(!g_news_ok)
+      return true;                                           // unknown news: do not open a grid
+   datetime end = NewsEnd(now);
+   if(end == 0)
+      return false;
+   g_wake = end;
+   Save();
+   return true;
+  }
+
+string NewsLine()
+  {
+   if(!NewsOn())
+      return "\nNews filter: off";
+   if(!g_news_ok)
+      return "\nNews filter: calendar not read yet";
+   datetime next = 0;
+   for(int i = 0; i < ArraySize(g_news); i++)
+      if(g_news[i] > TimeCurrent() && (next == 0 || g_news[i] < next))
+         next = g_news[i];
+   return "\nNext red news: " + (next == 0 ? "none in 7 days" : TimeToString(next, TIME_DATE | TIME_SECONDS));
   }
 
 //--- saved state: survives a restart of the terminal --------------------
@@ -248,6 +350,7 @@ void ContinueClose()
       g_wake = NextDay(now);
    else if(g_reason == ROLLBACK)
       g_wake = now + 60 * MathMin(MathMax(g_failures, 1), 15);
+   else if(g_reason == NEWS) g_wake = NewsEnd(now) > 0 ? NewsEnd(now) : now;   // news
    else
       g_wake = PauseEnd(now);
    Journal(now, AccountInfoDouble(ACCOUNT_BALANCE) - g_start_bal);
@@ -296,6 +399,7 @@ void TryBuild(const datetime now)
       return;
    if(!SymbolInfoTick(_Symbol, q) || q.bid <= 0 || q.ask <= q.bid || now - q.time > 30)
       return;                                                // no live gold price: market closed
+   if(NewsBlocks(now)) return;                               // news
    if(DayLossReached())
      {
       g_wake = NextDay(now);
@@ -378,6 +482,7 @@ void Watch(const datetime now)
      }
    if(InpSpikeGuard && SpikeRatio() >= InpSpikeMultiple)
       BeginClose(SPIKE, b.net);
+   if(g_state == TRADING && (InpNewsCloseAll || b.positions == 0) && NewsEnd(now) > 0) BeginClose(NEWS, b.net);   // news
   }
 
 void Step()
@@ -397,6 +502,7 @@ void Step()
       g_day_equity = AccountInfoDouble(ACCOUNT_EQUITY);
       Save();
      }
+   RefreshNews(now);                                         // news
    if(g_state == CLOSING)
       ContinueClose();
    else if(g_state == TRADING)
@@ -406,6 +512,7 @@ void Step()
    if(!MQLInfoInteger(MQL_TESTER))
       Comment("StraddleGridCent - DEMO ONLY\nState: ", EnumToString(g_state),
               "\nLast exit: ", EnumToString(g_reason),
+              NewsLine(),                                    // news
               "\nEquity change today: ", DoubleToString(AccountInfoDouble(ACCOUNT_EQUITY) - g_day_equity, 2),
               g_state == WAITING ? "\nNext grid from: " + TimeToString(g_wake, TIME_DATE | TIME_SECONDS) : "");
   }

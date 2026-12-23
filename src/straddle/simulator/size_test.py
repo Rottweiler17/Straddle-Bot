@@ -30,8 +30,8 @@ GRID = list(itertools.product((.08, .125, .20, .30), (5, 10), (6.0, 15.0, 40.0),
 class DayBot(Bot):
     """Also records equity at the first quote of each day."""
 
-    def __init__(self, rules, ratio):
-        super().__init__(rules, ratio)
+    def __init__(self, rules, ratio, *news):
+        super().__init__(rules, ratio, *news)
         self.days = {}
 
     def _new_day(self, t, equity):

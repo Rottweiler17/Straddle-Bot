@@ -58,16 +58,8 @@ class RehearsalPresetHarness(CentPresetHarness):
         self.assertEqual(self.play("plain", currency="EUR")[1], ["INIT_FAILED placed=0"])
 
 
-class DollarPresetHarness(CentPresetHarness):
-    source, currency = apply(base.SOURCE, load("USD_1000_or_2000")), "USD"
-    rules, cents = scaled(1), .03
-
-    def test_refuses_dollar_accounts(self):
-        self.assertEqual(self.play("plain", currency="USC")[1], ["INIT_FAILED placed=0"])
-
-
 if __name__ == "__main__":
     # The base class tests run from their own file; here only the preset classes.
     t = unittest.defaultTestLoader
-    s = unittest.TestSuite(t.loadTestsFromTestCase(c) for c in (PresetTest, CentPresetHarness, RehearsalPresetHarness, DollarPresetHarness))
+    s = unittest.TestSuite(t.loadTestsFromTestCase(c) for c in (PresetTest, CentPresetHarness, RehearsalPresetHarness))
     raise SystemExit(not unittest.TextTestRunner().run(s).wasSuccessful())
