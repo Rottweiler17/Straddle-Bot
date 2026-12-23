@@ -69,3 +69,8 @@ items stay UNKNOWN. The project's aim is a separate bot with similar behaviour, 
 The one-day report export (made 7 minutes before the main report) holds the same deals for its window and also
 shows no exit for that day's affected positions. The gap is therefore not specific to the long export, but both files
 come from the same terminal and server, so this does not explain it.
+
+## Settings search (our own bot, not the original EA)
+- CONFIRMED (simulation): over Oct 9 - Dec 22 minute bars the default grid lost on average, with a drop of up to $1,055 per 0.01 lots. The earlier $254 and $430 figures covered single weeks only.
+- HYPOTHESIS: 0.30% spacing, 5 levels, $40 target and $200 maximum loss does better. It won in both halves of the minute-bar data, but averaged -$33 to -$59 a week on real ticks. 72 settings were tried, so luck is a real explanation.
+- Details: `reports/settings_and_sizes.md`; rerun with `python sizes.py`.

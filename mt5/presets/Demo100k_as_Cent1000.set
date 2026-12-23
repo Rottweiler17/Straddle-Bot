@@ -1,0 +1,14 @@
+; StraddleGridCent on a $100,000 USD demo. Each demo dollar stands for one cent
+InpLots=0.2
+InpLevels=5
+InpSpacingPct=0.3
+InpRestartSec=33
+InpTarget=800.0
+InpMaxLoss=4000.0
+InpDailyLoss=6000.0
+InpSpikeGuard=true
+InpSpikeMultiple=4.0
+InpSpikePeriod=50
+InpPauseBars=31
+InpMagic=26122301
+InpUsdAsCents=true

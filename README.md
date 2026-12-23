@@ -9,7 +9,8 @@ Research only: no live trading, and the original EA has not been reverse-enginee
     python lots.py         # lot-size comparison (about 5 minutes)
     python limits.py       # loss-limit comparison for the bot (about 3 minutes)
     python cents.py        # cent-account simulation (about 1 minute)
-    python run_tests.py    # all tests, in parallel
+    python sizes.py        # settings search and profit/loss ranges (about 7 minutes)
+    python run_tests.py    # all tests, three files at a time
 
 Needs Python 3.9 and `requirements.txt`. Raw files stay in this folder, are only read, and are ignored by git
 together with everything in `data/`. Parsed ticks are cached under the raw file's SHA-256.

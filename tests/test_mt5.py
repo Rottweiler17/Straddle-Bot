@@ -76,10 +76,11 @@ class SettingsTest(unittest.TestCase):
 @unittest.skipUnless(VCVARS, "Visual C++ is not installed")
 class HarnessTest(unittest.TestCase):
     source, currency = SOURCE, "USD"
+    rules, min_grids, orders, cents = DEMO, 20, 20, .03
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
+        cls.tmp, cls.played = tempfile.TemporaryDirectory(), {}
         d = cls.dir = Path(cls.tmp.name)
         (d / "bot.inc").write_text(to_cpp(cls.source))
         (d / "b.bat").write_text(f'@call "{VCVARS[0]}" >nul\n@cl /nologo /O2 /EHsc /std:c++17 /I"{d}" "{HERE / "mt5_harness" / "harness.cpp"}" /Fe:h.exe\n')
@@ -111,7 +112,14 @@ class HarnessTest(unittest.TestCase):
         r.tofile(path)
 
     def play(self, scenario, ticks="s.bin", currency=None):
-        r = subprocess.run([str(self.dir / "h.exe"), str(self.dir / ticks), str(self.dir / "b.bin"), scenario, currency or self.currency], capture_output=True, text=True)
+        """Each replay is deterministic, so identical ones within a class run once."""
+        key = scenario, ticks, currency or self.currency
+        if key not in self.played:
+            self.played[key] = self._play(*key)
+        return self.played[key]
+
+    def _play(self, scenario, ticks, currency):
+        r = subprocess.run([str(self.dir / "h.exe"), str(self.dir / ticks), str(self.dir / "b.bin"), scenario, currency], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         lines = r.stdout.splitlines()
         return [l for l in lines if l.startswith("GRID")], lines
@@ -120,17 +128,17 @@ class HarnessTest(unittest.TestCase):
         got, lines = self.play("plain", "t.bin")
         x = Execution(stop_fill=flat("market"), commission_per_lot=flat(9.0), swap_long=flat(0.0), swap_short=flat(0.0))
         e = Engine(*self.X, 100000, x)
-        s = SecondBot(DEMO, spike_ratio(self.X[0], self.X[1], self.m1, 50))
+        s = SecondBot(self.rules, spike_ratio(self.X[0], self.X[1], self.m1, 50))
         e.run(s, self.lo, self.hi)
         want = [c for c in s.cycles if c["positions"]]
         got = [l.split() for l in got]
-        self.assertGreater(len(want), 20)
+        self.assertGreater(len(want), self.min_grids)
         self.assertEqual([(int(g[2]), g[3].replace("_", " "), int(g[4])) for g in got],
                          [(c["closed"], c["reason"], c["positions"]) for c in want])
-        np.testing.assert_allclose([float(g[5]) for g in got], [c["net"] for c in want], atol=.03)
+        np.testing.assert_allclose([float(g[5]) for g in got], [c["net"] for c in want], atol=self.cents)
         print(len(want), "grids identical;", pd.Series([c["reason"] for c in want]).value_counts().to_dict())
         self.assertIn("leftovers=0", lines[-1])
-        self.assertIn("max_orders=20", lines[-1])
+        self.assertIn(f"max_orders={self.orders}", lines[-1])
 
     def test_refuses_accounts_that_are_not_demo(self):
         for s in ("real", "contest"):

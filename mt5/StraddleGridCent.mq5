@@ -2,7 +2,7 @@
 //| StraddleGridCent - XAUUSD grid for CENT accounts, DEMO ONLY       |
 //| Simulator twin: src/straddle/simulator/bot.py                     |
 //+------------------------------------------------------------------+
-#property version     "1.00"
+#property version     "1.10"
 #property description "Research grid for XAUUSD on CENT accounts. Runs on DEMO accounts only."
 #property description "Simulations showed no dependable profit. Use it to collect evidence, not to earn."
 
@@ -24,8 +24,9 @@ input int    InpSpikePeriod   = 50;       // Bars in the average
 input int    InpPauseBars     = 31;       // Pause after a spike or max loss, 5-minute bars
 input group  "Other"
 input long   InpMagic         = 26122301; // Magic number (unique to this bot)
+input bool   InpUsdAsCents    = false;    // Rehearsal: USD demo account, count each dollar as one cent
 
-#define MAX_LOTS 0.03                     // largest size covered by the simulations
+#define MAX_LOTS 0.20                     // largest size in the tested presets
 #define BAR_SEC  300
 #define DAY_SEC  86400
 
@@ -66,7 +67,7 @@ string SetupProblem()
       return "the account must be a hedging account";
    string currency = AccountInfoString(ACCOUNT_CURRENCY);
    StringToUpper(currency);
-   if(currency != "USC")
+   if(currency != "USC" && !(InpUsdAsCents && currency == "USD"))
       return "this is the cent version and needs a US-cent account (USC). This account uses " + currency;
    if(StringFind(_Symbol, "XAU") < 0 && StringFind(_Symbol, "GOLD") < 0)
       return "attach the bot to a gold chart (XAUUSD)";
@@ -79,7 +80,7 @@ string SetupProblem()
    double step = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
    if(InpLots > MAX_LOTS + 1e-9 || InpLots < SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN) - 1e-9
       || step <= 0 || MathAbs(InpLots / step - MathRound(InpLots / step)) > 1e-6)
-      return "lots must fit the broker's steps and be at most 0.03";
+      return "lots must fit the broker's steps and be at most 0.20";
    if(InpLevels < 1 || InpLevels > 10 || InpSpacingPct < 0.02 || InpRestartSec < 1 || InpPauseBars < 1)
       return "a grid setting is out of range";
    if(InpTarget <= 0 || InpMaxLoss <= 0 || InpDailyLoss <= 0)

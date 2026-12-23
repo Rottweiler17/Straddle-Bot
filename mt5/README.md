@@ -47,3 +47,17 @@ It has its own file name, magic number, saved state and results file (`StraddleG
   to start if it is wrong. With a full-size contract, 0.01 lots would risk 100 times more.
 - Some brokers offer no demo cent account. Ask before planning around one.
 - A cent account makes losses small in money. It does not improve the odds; see `reports/cent_account.md`.
+
+# Presets
+
+In the bot's Inputs tab press Load and pick a file from `mt5/presets`.
+
+| File | Bot | Account |
+|---|---|---|
+| `Cent_1000.set` | StraddleGridCent | demo cent account (USC) with $1,000 = 100,000 cents |
+| `Demo100k_as_Cent1000.set` | StraddleGridCent | $100,000 USD demo standing in for it; each demo dollar is one cent |
+| `USD_1000_or_2000.set` | StraddleGridDemo | $1,000 or $2,000 USD demo. High risk: 0.01 is the smallest lot |
+
+They use a wider grid than the defaults (0.30%, 5 levels). It is **not proven profitable**; see `reports/settings_and_sizes.md`.
+`tests/test_mt5_presets.py` runs each file through the real bot source. Run one bot per account: the daily limit uses the whole account.
+The cent bot now accepts up to 0.20 lots, the size in its presets.

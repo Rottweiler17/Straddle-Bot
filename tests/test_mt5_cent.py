@@ -17,6 +17,7 @@ class SameLogicTest(unittest.TestCase):
     def test_same_settings_but_its_own_magic_number(self):
         a, b = (dict(re.findall(r"^input\s+\w+\s+(\w+)\s*=\s*([^;]+);", s, flags=re.M)) for s in (base.SOURCE, CENT))
         self.assertNotEqual(a.pop("InpMagic"), b.pop("InpMagic"))
+        self.assertEqual(b.pop("InpUsdAsCents"), "false")
         self.assertEqual(a, b)
 
 
