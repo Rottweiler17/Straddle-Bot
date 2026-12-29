@@ -1,0 +1,15 @@
+; StraddleTrailDemo on a USD demo, 0.01 lots. Same as the bot's defaults
+InpLots=0.01
+InpGap=2.0
+InpRangeBars=50
+InpMaxSpread=0.15
+InpStartHour=10
+InpEndHour=20
+InpStop=4.0
+InpTrail=16.0
+InpFlatHour=23
+InpDailyLoss=100.0
+InpNewsFilter=true
+InpNewsBefore=20
+InpNewsAfter=20
+InpMagic=26122901

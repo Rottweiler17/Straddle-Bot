@@ -79,3 +79,9 @@ come from the same terminal and server, so this does not explain it.
 - CONFIRMED (simulation): closing everything 20 minutes before confirmed US releases lowered the result in all three data sets, by about $100 a week per 0.01 lots on real ticks. Only blocking new grids changed little.
 - UNKNOWN: the effect of ISM surveys and speeches (dates not confirmed), and of periods other than Oct 9 - Dec 22.
 - Release times were matched to the price data by the jump at each release. Details: `reports/news_filter.md`.
+
+## Trailing straddle (our own bot; idea from an advertising video, not the original EA)
+- CONFIRMED (video frames): one stop order $3 from price that follows it, $5 stop, about $0.50 trail, lots = balance / 2000, spread $0.05. UNKNOWN: how it picks the side.
+- CONFIRMED (simulation): on clean real ticks with market fills those rules lose. They only win with a $0.05 spread and perfect fills.
+- HYPOTHESIS: a wide version (entry 2x, stop 4x, trail 16x the average 5-minute range, daytime only) makes money. Positive in all periods, but fragile to the trading hours.
+- CONFIRMED (data): the tick file has broken quotes on Nov 10 19-20h that flip by up to $22. The trailing research skips the Nov 9-19 ticks. Earlier tick results for the grid bots that start on Nov 9-10 include them.

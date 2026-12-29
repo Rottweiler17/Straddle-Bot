@@ -19,7 +19,7 @@ class SameLogicTest(unittest.TestCase):
         a, b = (dict(re.findall(r"^input\s+\w+\s+(\w+)\s*=\s*([^;]+);", s, flags=re.M)) for s in (base.SOURCE, CENT))
         self.assertNotEqual(a.pop("InpMagic"), b.pop("InpMagic"))
         extra = {k: b.pop(k) for k in ("InpUsdAsCents", "InpNewsFilter", "InpNewsBefore", "InpNewsAfter", "InpNewsCloseAll")}
-        self.assertEqual(list(extra.values()), ["false", "true", "20", "20", "true"])
+        self.assertEqual(list(extra.values()), ["false", "true", "20", "20", "false"])
         self.assertEqual(a, b)
 
 

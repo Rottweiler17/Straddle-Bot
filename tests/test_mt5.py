@@ -28,7 +28,7 @@ def to_cpp(s):
     s = re.sub(r"^input ", "static ", s, flags=re.M)
     s = re.sub(r"\b(ulong|double|datetime|MqlRates|MqlCalendarValue)(\s+)(\w+)\[\];", r"Arr<\1>\2\3;", s)
     s = s.replace("SEEK_END", "SEEK_END_")
-    for e in ("BotState", "ExitReason"):
+    for e in [e for e in ("BotState", "ExitReason") if f"enum {e}" in s]:
         names = re.search(r"enum %s\s*\{(.*?)\}" % e, s).group(1).replace(" ", "").split(",")
         s = s.replace("struct Book", "string EnumToString(%s x) { static const char *n[] = {%s}; return n[x]; }\nstruct Book"
                       % (e, ",".join(f'"{n}"' for n in names)), 1)

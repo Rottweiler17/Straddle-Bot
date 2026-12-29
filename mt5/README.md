@@ -71,7 +71,7 @@ Around high-impact USD news the bot stops from 20 minutes before to 20 minutes a
 |---|---|---|
 | `InpNewsFilter` | true | Filter on or off |
 | `InpNewsBefore` / `InpNewsAfter` | 20 / 20 | Minutes |
-| `InpNewsCloseAll` | true (**false in every preset and in StraddleGridUsdNews**) | true: also close open trades when the window starts. false: a grid with open trades carries on; only new grids wait |
+| `InpNewsCloseAll` | false | true: also close open trades when the window starts. false: a grid with open trades carries on; only new grids wait |
 
 - MT5's "high" rating is not Forex Factory's red folder. Most big releases match, some differ. The chart shows the next one, and the
   Experts log lists the week in server time: compare it with Forex Factory once.
@@ -81,3 +81,16 @@ Around high-impact USD news the bot stops from 20 minutes before to 20 minutes a
 
 `StraddleGridUsdNews` is StraddleGridDemo plus this filter, with its own magic number, saved state and results file
 (`StraddleGridUsdNews_grids.csv`). It does not take over an open StraddleGridDemo grid: let that one close first.
+
+# StraddleTrailDemo: one trade at a time, always with a stop loss
+
+Built from the idea in a video, redesigned after testing. **Demo accounts only. A profit is not proven**; see `reports/trailing_straddle.md`.
+
+- Two lines (blue = buy, red = sell) wait at 2x the average 5-minute range from price and follow it. The first line hit opens one trade.
+- The bot opens trades itself when a line is hit, so no pending orders sit at the broker. No line works while MT5 is offline.
+- The stop loss (4x the range) is stored at the broker and also works while MT5 is offline.
+- New trades 10:00-20:00, everything closed at 23:00, server time. Tested on a GMT+2 winter clock: the chart shows your broker's offset.
+  If it differs, shift the three hours by the difference.
+- Stops for the day at -$100. No new trades 20 minutes before and after red news; an open trade keeps its stop.
+- Preset: `TrailDemo_USD.set` (same as the defaults). Results: `MQL5/Files/StraddleTrailDemo_trades.csv`.
+- `tests/test_mt5_trail.py` runs this exact source on 3 weeks of real ticks: every trade matches the simulator.
