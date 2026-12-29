@@ -1,5 +1,5 @@
 // Runs the real StraddleTrailDemo.mq5 source against a small simulated broker with server-side stop losses.
-// usage: trail_harness ticks.bin scenario [red news times in seconds, comma separated]
+// usage: trail_harness ticks.bin scenario [red news times in seconds, comma separated]; env TRAIL_CLOSES = file with "day close" lines
 #define _CRT_SECURE_NO_WARNINGS
 #include <cmath>
 #include <cstdint>
@@ -25,7 +25,7 @@ enum { ACCOUNT_TRADE_MODE, ACCOUNT_MARGIN_MODE, ACCOUNT_LOGIN, ACCOUNT_TRADE_EXP
 enum { ACCOUNT_TRADE_MODE_DEMO, ACCOUNT_TRADE_MODE_CONTEST, ACCOUNT_TRADE_MODE_REAL, ACCOUNT_MARGIN_MODE_RETAIL_HEDGING };
 enum { SYMBOL_TRADE_CONTRACT_SIZE, SYMBOL_VOLUME_STEP, SYMBOL_VOLUME_MIN, SYMBOL_TRADE_TICK_SIZE };
 enum { POSITION_MAGIC, POSITION_SYMBOL, POSITION_IDENTIFIER, POSITION_TICKET, POSITION_TYPE, POSITION_TYPE_BUY, POSITION_TYPE_SELL, POSITION_PRICE_OPEN,
-       POSITION_SL, ORDER_TYPE_BUY, PERIOD_M5 };
+       POSITION_SL, POSITION_TIME, ORDER_TYPE_BUY, PERIOD_M5, PERIOD_D1 };
 enum { DEAL_PROFIT, DEAL_SWAP, DEAL_COMMISSION, DEAL_FEE, DEAL_ENTRY, DEAL_ENTRY_IN, DEAL_TIME, DEAL_PRICE, DEAL_VOLUME, DEAL_TYPE, DEAL_TYPE_BUY, DEAL_REASON, DEAL_REASON_SL };
 enum { FILE_READ = 1, FILE_WRITE = 2, FILE_CSV = 4, FILE_ANSI = 8, FILE_SHARE_READ = 16, INVALID_HANDLE = -1, SEEK_END_ = 2, TIME_DATE = 1, TIME_SECONDS = 2,
        INIT_SUCCEEDED = 0, INIT_FAILED = 1, LOG_LEVEL_ERRORS = 1, OBJ_HLINE, OBJPROP_COLOR, OBJPROP_STYLE, OBJPROP_SELECTABLE, OBJPROP_PRICE, STYLE_DASH,
@@ -65,6 +65,10 @@ bool HistorySelectByPosition(ulong) { return true; } int HistoryDealsTotal() { r
 long long HistoryDealGetInteger(ulong, int) { return 0; } double HistoryDealGetDouble(ulong, int) { return 0; }
 int CopyRates(const string &, int, int start, int n, Arr<MqlRates> &r) {
   int end = (int)BR.size() - start; if (end < n) return -1; r.v.assign(BR.begin() + (end - n), BR.begin() + end); return n; }
+std::vector<std::pair<long long, double>> CL;
+int CopyClose(const string &, int, int start, int n, Arr<double> &r) {
+  int end = 0; while (end < (int)CL.size() && CL[end].first < TK[I].t / 86400000) end++; end -= start - 1; if (end < n) return -1;
+  r.v.clear(); for (int i = end - n; i < end; i++) r.v.push_back(CL[i].second); return n; }
 template <class... A> void PrintFormat(A...) {} template <class... A> void Print(A...) {} template <class... A> void Comment(A...) {} template <class... A> void Alert(A...) {}
 void ExpertRemove() { REMOVED = 1; } void EventSetTimer(int) {} void EventKillTimer() {}
 int ObjectFind(int, const string &) { return -1; } template <class... A> void ObjectCreate(A...) {} template <class... A> void ObjectSetInteger(A...) {}
@@ -102,15 +106,16 @@ struct CTrade {
     for (size_t i = 0; i < P.size(); i++) if (P[i].id == id) { finish(i, "bot"); return true; } return false; }
 };
 #include "bot.inc"
-long long PositionGetInteger(int k) { auto &p = P.at(SEL); return k == POSITION_MAGIC ? InpMagic : k == POSITION_TYPE ? (p.buy ? POSITION_TYPE_BUY : POSITION_TYPE_SELL) : (long long)p.id; }
+long long PositionGetInteger(int k) { auto &p = P.at(SEL); return k == POSITION_MAGIC ? InpMagic : k == POSITION_TYPE ? (p.buy ? POSITION_TYPE_BUY : POSITION_TYPE_SELL) : k == POSITION_TIME ? p.opened / 1000 : (long long)p.id; }
 
 void restart() {                                              // what a terminal restart does to the bot's memory
-  OnDeinit(0); g_waiting = false; g_buy = g_sell = g_gap = g_stop = g_trail = 0; g_ticket = 0; g_day = 0; g_day_equity = 0; g_blocked = -1; g_retry_at = 0;
+  OnDeinit(0); g_waiting = false; g_trend = 0; g_buy = g_sell = g_gap = g_stop = g_trail = 0; g_ticket = 0; g_day = 0; g_day_equity = 0; g_blocked = -1; g_retry_at = 0;
   g_news_ok = false; g_news_next = 0; ArrayResize(g_news, 0); if (OnInit() != INIT_SUCCEEDED) exit(4); }
 
 int main(int n, char **a) {
   FILE *f = fopen(a[1], "rb"); if (!f) return 3; _fseeki64(f, 0, SEEK_END); size_t z = _ftelli64(f) / sizeof(Tick); _fseeki64(f, 0, SEEK_SET);
   TK.resize(z); if (fread(TK.data(), sizeof(Tick), z, f) != z) return 3; fclose(f);
+  if (const char *s = getenv("TRAIL_CLOSES")) { FILE *g = fopen(s, "r"); if (!g) return 3; long long d; double p; while (fscanf(g, "%lld %lf", &d, &p) == 2) CL.push_back({d, p}); fclose(g); }
   string sc = a[2]; if (n > 3) { std::stringstream s(a[3]); string x; while (std::getline(s, x, ',')) RED.push_back(atoll(x.c_str())); }
   if (sc == "real") MODE = ACCOUNT_TRADE_MODE_REAL; if (sc == "contest") MODE = ACCOUNT_TRADE_MODE_CONTEST;
   if (sc == "calendar_down") CALENDAR_DOWN = true; if (sc == "reject") REJECTS = 1; if (sc == "close_fails") CLOSE_FAILS = 2;

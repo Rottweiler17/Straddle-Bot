@@ -85,3 +85,10 @@ come from the same terminal and server, so this does not explain it.
 - CONFIRMED (simulation): on clean real ticks with market fills those rules lose. They only win with a $0.05 spread and perfect fills.
 - HYPOTHESIS: a wide version (entry 2x, stop 4x, trail 16x the average 5-minute range, daytime only) makes money. Positive in all periods, but fragile to the trading hours.
 - CONFIRMED (data): the tick file has broken quotes on Nov 10 19-20h that flip by up to $22. The trailing research skips the Nov 9-19 ticks. Earlier tick results for the grid bots that start on Nov 9-10 include them.
+
+### Trailing straddle after 11 years of minute data (2026-12-29)
+- CONFIRMED (Strategy Tester, 99% real ticks, 2026): version 1.00 made $1,214 on 0.01 lots with a 43% equity drop. Without its best 5 trades: $125.
+- CONFIRMED (simulation, 2016-2026): swapping buy and sell gives about the same result, so the entry has no directional edge.
+- STRONG INFERENCE: trades with the 50-day trend beat trades against it (11 years, t about 3.4; same sign on 2026 real ticks).
+- HYPOTHESIS: version 1.10 is profitable. It lost in 2016-2021 and gained in 2022-2026.
+- CONFIRMED: settings that were best in 2016-2021 were not better in 2022-2026 (rank correlation 0.03). Do not tune them further.

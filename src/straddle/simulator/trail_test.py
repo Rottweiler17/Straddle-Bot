@@ -56,13 +56,13 @@ def prepare():
         save(f"tick{k}.bin", T[i:j], B[i:j], A[i:j])
 
 
-def sim(configs, files, slip=SLIP, daily=0, news=()):
+def sim(configs, files, slip=SLIP, daily=0, news=(), risk=0, trend=""):
     """Call build() once before using this from several threads."""
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "o.csv"
         text = "\n".join(" ".join(str(v) for v in c) for c in configs)
         r = subprocess.run([str(WORK / "trail_sim.exe"), str(out), str(slip)] + [str(WORK / f) for f in files], input=text, capture_output=True, text=True,
-                           env=dict(os.environ, TRAIL_DAILY=str(daily), TRAIL_NEWS=",".join(f"{a}:{b}" for a, b in news)))
+                           env=dict(os.environ, TRAIL_RISK=str(risk), TRAIL_TREND=trend, TRAIL_DAILY=str(daily), TRAIL_NEWS=",".join(f"{a}:{b}" for a, b in news)))
         if r.returncode:
             raise RuntimeError(r.returncode)
         return pd.read_csv(out)
@@ -160,7 +160,7 @@ def report(s, daily):
         "# Our own trailing straddle\n",
         "Dollars per 0.01 lots, with the recorded spread plus $0.05/oz slippage on every fill. "
         "Distances are multiples of the average 5-minute range (50 bars).\n",
-        "**Verdict: PROMISING, NOT PROVEN.** It made money in every period, but there are few trades, a few large days carry the result, "
+        "**Superseded by `trailing_straddle_11_years.md`: over 11 years version 1.00 has no proven edge.** On these 10 weeks it made money in every period, but there are few trades, a few large days carry the result, "
         "and moving the trading hours by one hour can turn it into a loss.\n",
         f"Design: entry {PICK[1]}x, stop {PICK[2]}x, trail {PICK[3]}x, entries 10-20h, flat at 23h, daily limit $100, news filter.\n",
         "It was picked by a rule fixed in advance: the best average of neighbouring settings on Oct 9 - Nov 15. 490 designs were tried. "

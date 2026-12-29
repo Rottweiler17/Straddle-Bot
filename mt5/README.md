@@ -94,3 +94,13 @@ Built from the idea in a video, redesigned after testing. **Demo accounts only. 
 - Stops for the day at -$100. No new trades 20 minutes before and after red news; an open trade keeps its stop.
 - Preset: `TrailDemo_USD.set` (same as the defaults). Results: `MQL5/Files/StraddleTrailDemo_trades.csv`.
 - `tests/test_mt5_trail.py` runs this exact source on 3 weeks of real ticks: every trade matches the simulator.
+
+**Version 1.10** (after the one-year backtest; see `reports/trailing_straddle_11_years.md`)
+
+| Input | Default | Meaning |
+|---|---|---|
+| `InpTrendDays` | 50 | Only buys while the last daily close is above its 50-day average, only sells while below. 0 = both directions, as in 1.00 |
+| `InpMaxRisk` | 50 | Skips a trade whose stop loss would cost more than this, in dollars |
+
+A trade left open by an early market close (holidays) is closed at the first price of the next day.
+The Strategy Tester has no news calendar, so the news filter is off there.

@@ -2,7 +2,7 @@
 
 Dollars per 0.01 lots, with the recorded spread plus $0.05/oz slippage on every fill. Distances are multiples of the average 5-minute range (50 bars).
 
-**Verdict: PROMISING, NOT PROVEN.** It made money in every period, but there are few trades, a few large days carry the result, and moving the trading hours by one hour can turn it into a loss.
+**Superseded by `trailing_straddle_11_years.md`: over 11 years version 1.00 has no proven edge.** On these 10 weeks it made money in every period, but there are few trades, a few large days carry the result, and moving the trading hours by one hour can turn it into a loss.
 
 Design: entry 2x, stop 4x, trail 16x, entries 10-20h, flat at 23h, daily limit $100, news filter.
 

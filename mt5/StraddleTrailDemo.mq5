@@ -2,7 +2,7 @@
 //| StraddleTrailDemo - one-trade gold straddle, DEMO ACCOUNTS ONLY    |
 //| Simulator twin: src/straddle/simulator/trail_sim.cpp              |
 //+------------------------------------------------------------------+
-#property version     "1.00"
+#property version     "1.10"
 #property description "Two entry lines follow the gold price. The first one hit opens one trade with a stop loss."
 #property description "Research bot for DEMO accounts only. A profit is not proven."
 
@@ -15,6 +15,8 @@ input int    InpRangeBars     = 50;       // 5-minute bars in the average range
 input double InpMaxSpread     = 0.15;     // Largest spread, as a part of the entry distance
 input int    InpStartHour     = 10;       // First hour for new trades (server time)
 input int    InpEndHour       = 20;       // No new trades from this hour (server time)
+input int    InpTrendDays     = 50;       // Trade only with the trend of this many days (0 = both directions)
+input double InpMaxRisk       = 50.0;     // Skip trades that could lose more than this, US dollars
 input group  "Exit"
 input double InpStop          = 4.0;      // Stop loss distance
 input double InpTrail         = 16.0;     // Trailing stop: starts at this profit, follows at this distance
@@ -36,6 +38,7 @@ double     g_buy        = 0;
 double     g_sell       = 0;
 double     g_gap        = 0;
 double     g_stop       = 0;
+int        g_trend      = 0;              // 1 only buys, -1 only sells, 0 both
 double     g_trail      = 0;              // of the open trade; saved
 ulong      g_ticket     = 0;              // position being managed; saved
 long       g_day        = 0;
@@ -73,6 +76,8 @@ string SetupProblem()
       return "a distance setting is out of range";
    if(InpStartHour < 0 || InpEndHour <= InpStartHour || InpFlatHour < InpEndHour || InpFlatHour > 23)
       return "the hours must run in the order start, end, close, up to 23";
+   if(InpTrendDays < 0 || InpTrendDays > 300 || InpMaxRisk <= 0)
+      return "trend days must be 0 to 300 and the largest risk above zero";
    if(InpDailyLoss <= 0)
       return "the daily loss limit must be above zero";
    if(InpNewsFilter && (InpNewsBefore < 0 || InpNewsAfter < 0 || InpNewsBefore > 240 || InpNewsAfter > 240))
@@ -209,6 +214,21 @@ double AverageRange()
    return sum / InpRangeBars;
   }
 
+// 1 = up, -1 = down, 0 = both directions allowed, 2 = daily history is still loading. Uses completed days only.
+int Trend()
+  {
+   if(InpTrendDays == 0)
+      return 0;
+   double c[];
+   ArraySetAsSeries(c, false);
+   if(CopyClose(_Symbol, PERIOD_D1, 1, InpTrendDays, c) != InpTrendDays)
+      return 2;
+   double sum = 0;
+   for(int i = 0; i < InpTrendDays; i++)
+      sum += c[i];
+   return c[InpTrendDays - 1] > sum / InpTrendDays ? 1 : -1;
+  }
+
 void Line(const string name, const double price, const color shade)
   {
    if(MQLInfoInteger(MQL_TESTER) != 0 && MQLInfoInteger(MQL_VISUAL_MODE) == 0)
@@ -308,6 +328,11 @@ void Manage(const MqlTick &q, const int hour)
       ClosePosition("end of the day");
       return;
      }
+   if((long)PositionGetInteger(POSITION_TIME) / DAY_SEC != (long)q.time / DAY_SEC)
+     {
+      ClosePosition("left over from another day (the market closed early)");
+      return;
+     }
    if(GetTickCount64() < g_retry_at)
       return;
    double want = sl;
@@ -381,6 +406,17 @@ void Wait(const MqlTick &q, const int hour)
       double range = AverageRange();
       if(range <= 0 || q.ask - q.bid > InpMaxSpread * InpGap * range)
          return;
+      if(InpStop * range * InpLots * 100.0 > InpMaxRisk)
+        {
+         g_note = "waiting: the market is too wild for the risk limit";
+         return;
+        }
+      g_trend = Trend();
+      if(g_trend == 2)
+        {
+         g_note = "waiting for daily price history";
+         return;
+        }
       g_gap = InpGap * range;
       g_stop = InpStop * range;
       g_trail = InpTrail * range;
@@ -390,14 +426,13 @@ void Wait(const MqlTick &q, const int hour)
       g_note = "waiting for an entry line";
       Save();
      }
-   else if(q.ask >= g_buy)
+   else if(q.ask >= g_buy || q.bid <= g_sell)
      {
-      Open(true, q);
-      return;
-     }
-   else if(q.bid <= g_sell)
-     {
-      Open(false, q);
+      bool buy = q.ask >= g_buy;
+      if(g_trend == 0 || buy == (g_trend > 0))
+         Open(buy, q);
+      else
+         StopWaiting("line hit against the trend: starting again");
       return;
      }
    g_buy = MathMin(g_buy, ToTick(q.ask + g_gap));            // the lines only ever move closer to price
@@ -460,6 +495,7 @@ void Panel()
       return;
    Comment("StraddleTrailDemo - DEMO ONLY\n", g_note,
            g_waiting ? "\nBuy at " + DoubleToString(g_buy, 2) + ", sell at " + DoubleToString(g_sell, 2) : "",
+           InpTrendDays > 0 && g_waiting ? (g_trend > 0 ? "\nTrend is up: only buys" : "\nTrend is down: only sells") : "",
            NewsLine(),
            "\nServer time ", TimeToString(TimeCurrent(), TIME_DATE | TIME_SECONDS), ", GMT", (TimeTradeServer() >= TimeGMT() ? "+" : "-"),
            IntegerToString((long)MathRound(MathAbs((double)(TimeTradeServer() - TimeGMT())) / 3600.0)), " (tested on a GMT+2 winter clock)",
