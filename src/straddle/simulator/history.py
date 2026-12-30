@@ -36,11 +36,52 @@ def read_hcc(path, year):
     return d
 
 
+def clean(d):
+    """The files also hold daily and hourly bars (at 00:00 and on some full hours). Drop every bar that cannot be a minute."""
+    r, w = d.h - d.l, d.index
+    usual = r.rolling(61, center=True, min_periods=10).median()
+    apart = ((d.c - d.o.shift(-1)).abs() > .5 * r) | ((d.o - d.c.shift()).abs() > .5 * r)
+    alone = (w.hour == 0) & (w.minute == 0) & (d.t.shift(-1) - d.t >= 1800)
+    return d[~(alone | ((r > 15 * usual) & (r > 1) & apart & (w.minute == 0)))]
+
+
+def sunday(year, month, n):
+    """The n-th Sunday of a month (-1 = last), as a timestamp."""
+    x = [t for t in pd.date_range(f"{year}-{month}-01", periods=31) if t.month == month and t.dayofweek == 6]
+    return x[n]
+
+
+def to_server_clock(d, server, year):
+    """Vantage time: New York + 7 hours. The other two brokers change their clocks on other dates."""
+    us, eu = (sunday(year, 3, 1), sunday(year, 11, 0)), (sunday(year, 3, -1), sunday(year, 10, -1))
+    if server.startswith("Exness"):                           # GMT
+        move = np.where((d.index >= us[0]) & (d.index < us[1]), 10800, 7200)
+    elif server.startswith("Fury"):                           # one hour ahead, European dates
+        between = ((d.index >= us[0]) & (d.index < eu[0])) | ((d.index >= eu[1]) & (d.index < us[1]))
+        move = np.where(between, 0, -3600)
+    else:
+        return d
+    d = d.assign(t=d.t + move)
+    d.index = pd.to_datetime(d.t, unit="s")
+    return d
+
+
 def save(d, name):
     v = d[["t", "o", "h", "l", "c", "sp"]].astype("f8")
     v["sp"] *= .01
     OUT.mkdir(parents=True, exist_ok=True)
     v.values.tofile(OUT / f"{name}.m1")
+
+
+def main(folder):
+    for server, years in (("VantageMarkets-Demo", range(2019, 2026)), ("FuryHolding-Trade", range(2016, 2019)), ("Exness-MT5Trial8", (2026,))):
+        for y in years:
+            raw = read_hcc(Path(folder) / server / "history" / "XAUUSD" / f"{y}.hcc", y)
+            d = to_server_clock(clean(raw), server, y)
+            if y == 2026:
+                d["sp"] = 18                                  # its recorded spread is not usable; 18 points is what Vantage recorded in 2024-2025
+            save(d, y)
+            print(y, server, len(d), "minutes,", len(raw) - len(d), "other bars removed, largest minute %.1f" % (d.h - d.l).max())
 
 
 def read_report(path):
@@ -56,21 +97,6 @@ def read_report(path):
     t["stop"] = (t.entry - t.sl).abs()
     t["R"] = t.net / t.stop
     return t
-
-
-def main(folder):
-    for server, years in (("VantageMarkets-Demo", range(2019, 2026)), ("FuryHolding-Trade", range(2016, 2027)), ("Exness-MT5Trial8", (2026,))):
-        for y in years:
-            try:
-                d = read_hcc(Path(folder) / server / "history" / "XAUUSD" / f"{y}.hcc", y)
-            except PermissionError:
-                print(server, y, "locked by the terminal, skipped")
-                continue
-            save(d, f"{server[:4]}{y}")
-            r = (d.h.resample("5min").max() - d.l.resample("5min").min()).mean()
-            print(server[:4], y, len(d), d.index[0], d.index[-1], "gaps>20min", int((d.t.diff() > 1200).sum()), "price %.0f-%.0f" % (d.l.min(), d.h.max()),
-                  "spread pts", d.sp.quantile([.1, .5, .9]).tolist(), "5m range %.2f" % r, "biggest minute %.1f" % (d.h - d.l).max(),
-                  "hours", d.index.hour.min(), d.index.hour.max(), "day bars", round(len(d) / d.index.normalize().nunique()))
 
 
 if __name__ == "__main__":

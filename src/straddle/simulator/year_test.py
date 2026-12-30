@@ -16,7 +16,7 @@ from . import trail_test as R
 WORK = C.PROCESSED / "year"
 COLS = ["follow", "gap", "stop", "trail", "h0", "h1", "flat", "maxn", "trend", "be", "tstop", "skip", "spread"]
 BASE = (1, 2, 4, 16, 10, 20, 23, 0, 0, 0, 0, 0, 0)
-FILES = {2016: ("Fury2016", -3600), 2017: ("Fury2017", -3600), 2018: ("Fury2018", -3600), **{y: (f"Vant{y}", 0) for y in range(2019, 2026)}, 2026: ("Fury2026", -3600)}
+FILES = {y: (str(y), 0) for y in range(2016, 2027)}             # written by history.py, all on the Vantage server clock
 
 
 def with_(**k):
@@ -94,15 +94,16 @@ def main():
     (C.REPORTS / "trailing_straddle_11_years.md").write_text("\n".join([
         "# The trailing straddle over 11 years\n",
         "Dollars per 0.01 lots. R = result divided by the money at risk.\n",
-        "**Verdict: version 1.00 has NO PROVEN EDGE. Version 1.10 (only with the 50-day trend) is clearly better, but still NOT PROVEN profitable.**\n",
+        "**Verdict: version 1.00 has NO PROVEN EDGE. Version 1.10 (only with the 50-day trend) has smaller drawdowns, but also less profit in good years. It is NOT PROVEN profitable either.**\n",
         "- Swapping buy and sell in version 1.00 changes almost nothing: its entry does not predict the direction.",
-        "- With-trend trades beat against-trend trades both in the real-tick backtest and over 11 years. Version 1.10 still lost in 2016-2021.",
+        "- With-trend trades beat against-trend trades over 11 years. In the 2026 real-tick backtest the difference is small enough to be chance. Version 1.10 still lost in 2016-2021.",
+        "- Corrected on 2026-12-30: the first edition used 2026 bars with a wrong clock in some weeks, which made version 1.10 look better than it is.",
         "- The 50-day rule was chosen after looking at all years, so the 1.10 numbers are not an unseen test.\n",
         "## Real ticks, 2026 (the owner's Strategy Tester run, 0.01 lots)\n", table(real.reset_index().round(3)) if real is not None else "Report not available.",
         "The last line only removes trades from the list. A new Strategy Tester run of 1.10 will differ somewhat.\n",
         "## Minute data, net $ per year\n", table(years.round(0).reset_index()), "## Minute data, two periods\n", table(parts.reset_index().round(3)),
-        "Minute data includes $0.05/oz slippage per fill and comes out about $1 per trade too low compared with real ticks, so read it for comparisons, not for exact profits. "
-        "2016-2018 and 2026 use another broker's bars, moved by one hour to the same clock.\n"]), encoding="utf-8")
+        "Minute data includes $0.05/oz slippage per fill. For 2026 its daily results have a correlation of 0.94 with the real-tick tester report. "
+        "2016-2018 and 2026 use other brokers' bars, moved to the same clock. The 2026 bars agree with every entry month of the tester report.\n"]), encoding="utf-8")
     print(years.round(0).to_string(), parts.round(3).to_string(), real.round(3).to_string() if real is not None else "", sep="\n\n")
 
 

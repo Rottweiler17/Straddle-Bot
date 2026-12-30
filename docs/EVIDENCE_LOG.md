@@ -89,6 +89,12 @@ come from the same terminal and server, so this does not explain it.
 ### Trailing straddle after 11 years of minute data (2026-12-29)
 - CONFIRMED (Strategy Tester, 99% real ticks, 2026): version 1.00 made $1,214 on 0.01 lots with a 43% equity drop. Without its best 5 trades: $125.
 - CONFIRMED (simulation, 2016-2026): swapping buy and sell gives about the same result, so the entry has no directional edge.
-- STRONG INFERENCE: trades with the 50-day trend beat trades against it (11 years, t about 3.4; same sign on 2026 real ticks).
+- STRONG INFERENCE: trades with the 50-day trend beat trades against it (11 years, t about 3; on 2026 real ticks the same sign, but within chance).
 - HYPOTHESIS: version 1.10 is profitable. It lost in 2016-2021 and gained in 2022-2026.
-- CONFIRMED: settings that were best in 2016-2021 were not better in 2022-2026 (rank correlation 0.03). Do not tune them further.
+- CONFIRMED: settings that were best in 2016-2021 were not better in 2022-2026 (rank correlation -0.11). Do not tune them further.
+
+### Correction and the awx.prime reels (2026-12-30)
+- CONFIRMED (data): the first 2026 minute file had a wrong clock in March and from late October, plus daily bars among the minutes. Fixed in `history.py`. Version 1.10 has smaller drawdowns than 1.00 but also made less in 2022-2026.
+- CONFIRMED (frames): reel 1 is a replay of 16 Dec 2026, 12:25-13:10, with one order on each side of price, no target, spread 0.20.
+- STRONG INFERENCE (frames): order distance and stop are about $1. Reel 2 is a stop grid with steps of about $1.90.
+- CONFIRMED (simulation): the $1 straddle loses about $1,000-2,300 per 0.01 lots in 3 weeks of real ticks. See `reports/reel_ideas.md`.
